@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Crop Yield Prediction</title>
+
+<style>
+
+body{
+    background-image:url("static/crop.jpg");
+    background-size:cover;
+    background-repeat:no-repeat;
+    background-attachment:fixed;
+    font-family:Arial, sans-serif;
+
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    min-height:100vh;
+    margin:0;
+}
+
+.container{
+    background-color:rgba(255,255,255,0.7);
+    padding:40px;
+    border-radius:20px;
+    box-shadow:0px 6px 20px rgba(0,0,0,0.25);
+    width:700px;
+}
+
+h2{
+    text-align:center;
+    margin-bottom:25px;
+    font-family:'Trebuchet MS', sans-serif;
+}
+
+.form-group{
+    margin-bottom:15px;
+}
+
+label{
+    font-weight:600;
+    display:block;
+    margin-bottom:5px;
+}
+
+input,select{
+    width:100%;
+    padding:12px;
+    border-radius:10px;
+    border:1px solid #ccc;
+    font-size:16px;
+    box-sizing:border-box;
+}
+
+.buttons{
+    display:flex;
+    justify-content:space-between;
+    margin-top:20px;
+}
+
+input[type="submit"]{
+    width:48%;
+    background:#28a745;
+    color:white;
+    border:none;
+    cursor:pointer;
+}
+
+input[type="submit"]:hover{
+    background:#218838;
+}
+
+button{
+    width:48%;
+    background:#dc3545;
+    color:white;
+    border:none;
+    cursor:pointer;
+    border-radius:10px;
+}
+
+button:hover{
+    background:#c82333;
+}
+
+.result{
+    margin-top:25px;
+    background:#e9f7ef;
+    padding:15px;
+    border-radius:10px;
+}
+
+h3{
+    margin-top:0;
+}
+
+.result div{
+    margin-bottom:15px;
+    background:#f4f4f4;
+    padding:10px;
+    border-radius:8px;
+}
+
+#loading{
+    display:none;
+    position:fixed;
+    top:0;
+    left:0;
+    width:100%;
+    height:100%;
+    background:rgba(255,255,255,0.7);
+    z-index:9999;
+    justify-content:center;
+    align-items:center;
+}
+
+.spinner{
+    border:6px solid #f3f3f3;
+    border-top:6px solid #28a745;
+    border-radius:50%;
+    width:60px;
+    height:60px;
+    animation:spin 1s linear infinite;
+}
+
+@keyframes spin{
+0%{transform:rotate(0deg);}
+100%{transform:rotate(360deg);}
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<h2>Crop Yield Prediction</h2>
+
+<form method="POST" onsubmit="showLoading()">
+
+<div class="form-group">
+<label>Country</label>
+<select name="country" required>
+<option value="" disabled {% if not selected_country %}selected{% endif %}>Select Country</option>
+
+{% for c in countries %}
+<option value="{{ c }}" {% if c == selected_country %}selected{% endif %}>
+{{ c }}
+</option>
+{% endfor %}
+</select>
+</div>
+
+
+<div class="form-group">
+<label>Crop Name</label>
+<select name="crop_name" required>
+<option value="" disabled {% if not selected_crop %}selected{% endif %}>Select Crop</option>
+
+{% for crop in crops %}
+<option value="{{ crop }}" {% if crop == selected_crop %}selected{% endif %}>
+{{ crop }}
+</option>
+{% endfor %}
+
+</select>
+</div>
+
+
+<div class="form-group">
+<label>Year</label>
+<select name="year" required>
+<option value="" disabled {% if not selected_year %}selected{% endif %}>Select Year</option>
+
+{% for y in years %}
+<option value="{{ y }}" {% if y == selected_year %}selected{% endif %}>
+{{ y }}
+</option>
+{% endfor %}
+</select>
+</div>
+
+
+<div class="form-group">
+<label>Rainfall (mm/year)</label>
+<input type="number" name="rainfall" step="0.01" required>
+</div>
+
+
+<div class="form-group">
+<label>Pesticides (tonnes)</label>
+<input type="number" name="pesticides" step="0.01" required>
+</div>
+
+
+<div class="form-group">
+<label>Average Temperature (°C)</label>
+<input type="number" name="temp" step="0.01" required>
+</div>
+
+
+<div class="buttons">
+<input type="submit" value="Predict">
+<button type="button" onclick="window.location.href='/'">Reset</button>
+</div>
+
+</form>
+
+{% if linear_pred is not none %}
+
+<div class="result">
+
+    <h3>Predicted Crop Yield</h3>
+
+    <!-- Linear Regression -->
+    <p><b>Linear Regression:</b> {{ linear_pred }}</p>
+    <div>
+        <p><b>MSE:</b> {{ lr_mse }}</p>
+        <p><b>MAE:</b> {{ lr_mae }}</p>
+        <p><b>RMSE:</b> {{ lr_rmse }}</p>
+        <p><b>R² Score:</b> {{ lr_r2 }}</p>
+    </div>
+
+    <!-- Decision Tree -->
+    <p><b>Decision Tree:</b> {{ dt_pred }}</p>
+    <div>
+        <p><b>MSE:</b> {{ dt_mse }}</p>
+        <p><b>MAE:</b> {{ dt_mae }}</p>
+        <p><b>RMSE:</b> {{ dt_rmse }}</p>
+        <p><b>R² Score:</b> {{ dt_r2 }}</p>
+    </div>
+
+    <!-- Random Forest -->
+    <p><b>Random Forest:</b> {{ rf_pred }}</p>
+    <div>
+        <p><b>MSE:</b> {{ rf_mse }}</p>
+        <p><b>MAE:</b> {{ rf_mae }}</p>
+        <p><b>RMSE:</b> {{ rf_rmse }}</p>
+        <p><b>R² Score:</b> {{ rf_r2 }}</p>
+    </div>
+
+    <h3>Graph</h3>
+    <img src="{{ url_for('static', filename='graph.png') }}" width="100%">
+
+</div>
+
+{% endif %}
+
+</div>
+
+<div id="loading">
+<div class="spinner"></div>
+</div>
+
+<script>
+function showLoading(){
+document.getElementById('loading').style.display='flex';
+}
+
+window.onload=()=>{
+document.getElementById('loading').style.display='none';
+}
+</script>
+
+</body>
+</html>
